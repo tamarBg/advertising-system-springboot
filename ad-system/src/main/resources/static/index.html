@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>מערכת פרסומות באתר</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        /* עיצוב הגריד של 4 האזורים */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            margin-top: 30px;
+        }
+        .zone {
+            background-color: #fff;
+            border: 2px dashed #bbb;
+            border-radius: 8px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .zone:hover {
+            border-color: #007bff;
+            background-color: #e9f3ff;
+        }
+        .zone img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .publish-txt {
+            font-size: 18px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .zone-number {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            background: #333;
+            color: #fff;
+            padding: 2px 6px;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>ברוכים הבאים לאתר שלנו</h1>
+<p>לחצו על אזור ריק כדי לפרסם אצלנו!</p>
+
+<div class="container">
+    <div class="zone" id="zone1" onclick="handleZoneClick(1)"><span class="zone-number">אזור 1</span></div>
+    <div class="zone" id="zone2" onclick="handleZoneClick(2)"><span class="zone-number">אזור 2</span></div>
+    <div class="zone" id="zone3" onclick="handleZoneClick(3)"><span class="zone-number">אזור 3</span></div>
+    <div class="zone" id="zone4" onclick="handleZoneClick(4)"><span class="zone-number">אזור 4</span></div>
+</div>
+
+<script>
+    // פונקציה שרצה אוטומטית כשהדף נפתח וטוענת את הפרסומות מהשרת
+    async function loadZones() {
+        for (let i = 1; i <= 4; i++) {
+            try {
+                let response = await fetch(`http://localhost:8080/api/zones/${i}`);
+                let imageName = await response.text();
+
+                let zoneDiv = document.getElementById(`zone${i}`);
+
+                if (imageName && imageName.trim() !== "") {
+                    // אם יש פרסומת - נציג תמונה
+                    zoneDiv.innerHTML = `<span class="zone-number">אזור ${i}</span><img src="${imageName}" alt="פרסומת">`;
+                } else {
+                    // אם אין פרסומת - נציג "פרסם כאן"
+                    zoneDiv.innerHTML = `<span class="zone-number">אזור ${i}</span><div class="publish-txt">פרסם כאן</div>`;
+                }
+            } catch (error) {
+                console.error("שגיאה בטעינת האזור:", error);
+            }
+        }
+    }
+
+    // מה קורה כשלוחצים על אזור
+    function handleZoneClick(zoneNumber) {
+        // נעביר את המשתמש לדף הבא יחד עם מספר האזור שהוא בחר
+        window.location.href = `login.html?zone=${zoneNumber}`;
+    }
+
+    // הפעלת הטעינה
+    loadZones();
+</script>
+</body>
+</html>

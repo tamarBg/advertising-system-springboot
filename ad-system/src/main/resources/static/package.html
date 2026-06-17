@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>בחירת חבילת פרסום</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #f4f4f4;
+            padding: 4px;
+            margin: 0;
+            padding-top: 40px;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        h2 { color: #333; }
+        .form-group {
+            margin: 20px 0;
+            text-align: right;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+        }
+        select, input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        button:hover { background-color: #218838; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>בחירת מסלול והעלאת פרסומת</h2>
+    <p>מפרסם: <strong id="email-display"></strong> | אזור נבחר: <strong id="zone-display"></strong></p>
+
+    <form id="adForm" onsubmit="handlePublish(event)">
+
+        <div class="form-group">
+            <label for="packageSelect">בחר חבילת פרסום:</label>
+            <select id="packageSelect" required>
+                <option value="1">חבילה 1: מסלול בסיסי (7 ימים או 100 כניסות)</option>
+                <option value="2">חבילה 2: מסלול עסקי (30 ימים או 500 כניסות)</option>
+                <option value="3">חבילה 3: מסלול פרימיום (90 ימים או 2000 כניסות)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="imageName">שם קובץ תמונת הפרסומת (כולל סיומת, למשל: ad1.jpg):</label>
+            <input type="text" id="imageName" placeholder="הקלידי את שם הקובץ שנמצא בתיקיית static" required>
+        </div>
+
+        <button type="submit">פרסם עכשיו באתר!</button>
+    </form>
+</div>
+
+<script>
+    // שליפת הנתונים מהכתובת (URL)
+    const urlParams = new URLSearchParams(window.location.search);
+
+    // נשלוף ונהפוך מיד למספרים שלמים (int) בבסיס 10
+    const zoneNumber = parseInt(urlParams.get('zone'), 10);
+    const email = urlParams.get('email');
+
+    // בדיקת הגנה: אם הנתונים חסרים, נציג שגיאה ולא נמשיך
+    if (!zoneNumber || isNaN(zoneNumber) || !email) {
+        alert("חלק מנתוני המפרסם או האזור חסרים! אנא חזרי לדף הבית ונסי שוב.");
+        window.location.href = 'index.html';
+    }
+
+    document.getElementById('zone-display').innerText = zoneNumber;
+    document.getElementById('email-display').innerText = email;
+
+    async function handlePublish(event) {
+        event.preventDefault();
+
+        const packageSelect = document.getElementById('packageSelect').value;
+        const imageName = document.getElementById('imageName').value;
+
+        // בניית האובייקט - נוודא ששמות השדות מתאימים בדיוק ל-Entity ב-Java
+        // ושהערכים המספריים נשלחים כמספרים ולא כטקסט
+        const adData = {
+            customerEmail: email,
+            packageId: parseInt(packageSelect, 10),
+            zoneNumber: zoneNumber,
+            imageName: imageName,
+            clicksCount: 0,   // אתחול מפורש כדי למנוע בעיות המרה בשרת
+            active: true      // אתחול מפורש
+        };
+
+        try {
+            let response = await fetch('http://localhost:8080/api/advertisements', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(adData)
+            });
+
+            if (response.ok) {
+                alert("הפרסומת נשמרה בהצלחה ומצב הפצה כעת פעיל!");
+                window.location.href = 'index.html';
+            } else {
+                // נדפיס לקונסול את תוכן השגיאה שהשרת מחזיר במידה ונכשל
+                let errText = await response.text();
+                console.error("שרת החזיר שגיאה:", errText);
+                alert("שגיאה בשמירת הפרסומת במערכת. קוד: " + response.status);
+            }
+        } catch (error) {
+            console.error("שגיאה בתקשורת:", error);
+            alert("שגיאה בתקשורת עם השרת.");
+        }
+    }
+</script>
+</body>
+</html>

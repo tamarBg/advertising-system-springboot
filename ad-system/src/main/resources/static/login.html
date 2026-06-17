@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>התחברות / רישום מפרסם</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #f4f4f4;
+            padding: 50px;
+        }
+        .form-box {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        h2 { color: #333; margin-bottom: 20px; }
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            width: 95%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        button:hover { background-color: #0056b3; }
+        .info-msg { color: #666; font-size: 14px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="form-box">
+    <h2 id="title">זיהוי מפרסם</h2>
+    <p>עבור אזור פרסום מספר: <strong id="zone-display"></strong></p>
+
+    <form id="loginForm" onsubmit="handleSubmit(event)">
+        <input type="email" id="email" placeholder="כתובת אימייל" required>
+        <input type="password" id="password" placeholder="סיסמה" required>
+        <button type="submit">המשך לשלב הבא</button>
+    </form>
+
+    <p class="info-msg">במידה ואינך רשום, המערכת תבצע רישום אוטומטי עבורך.</p>
+</div>
+
+<script>
+    // שליפת מספר האזור שהועבר בכתובת ה-URL (למשל login.html?zone=1)
+    const urlParams = new URLSearchParams(window.location.search);
+    const zoneNumber = urlParams.get('zone');
+    document.getElementById('zone-display').innerText = zoneNumber;
+
+    async function handleSubmit(event) {
+        event.preventDefault(); // מניעת רענון הדף בטעינת הטופס
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        try {
+            // 1. בדיקה מול השרת האם הלקוח כבר קיים
+            let checkResponse = await fetch(`http://localhost:8080/api/customers/check/${email}`);
+            let isExists = await checkResponse.json();
+
+            if (isExists) {
+                // הלקוח קיים - נעביר אותו ישר לבחירת חבילה ונעביר איתו את המייל והאזור
+                window.location.href = `package.html?zone=${zoneNumber}&email=${email}`;
+            } else {
+                // הלקוח לא קיים - נרשום אותו קודם בשרת (POST)
+                let registerResponse = await fetch('http://localhost:8080/api/customers/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: password })
+                });
+
+                if (registerResponse.ok) {
+                    alert("נרשמת בהצלחה כלקוח חדש במערכת!");
+                    window.location.href = `package.html?zone=${zoneNumber}&email=${email}`;
+                } else {
+                    alert("שגיאה בתהליך הרישום, נסה שנית.");
+                }
+            }
+        } catch (error) {
+            console.error("שגיאה בתקשורת עם השרת:", error);
+            alert("לא ניתן להתחבר לשרת כעת.");
+        }
+    }
+</script>
+</body>
+</html>
